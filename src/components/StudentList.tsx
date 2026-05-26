@@ -3,7 +3,11 @@ import { getAllStudentsApi, deleteStudentApi } from '../api/studentApi';
 import { decryptStudentData, DecryptedStudent } from '../utils/crypto';
 import StudentForm from './StudentForm';
 
-export default function StudentList() {
+interface StudentListProps {
+  loggedInId: string;
+  onLogout: () => void;
+}
+export default function StudentList({ loggedInId, onLogout }: StudentListProps) {
   const [students, setStudents] = useState<DecryptedStudent[]>([]);
   const [rawEncrypted, setRawEncrypted] = useState<Record<string, string>[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,19 +48,28 @@ export default function StudentList() {
     fetchStudents();
   }, [fetchStudents]);
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
-    try {
-      await deleteStudentApi(deleteTarget._id);
-      setDeleteTarget(null);
+const handleDelete = async () => {
+  if (!deleteTarget) return;
+
+  const isSelfDelete = deleteTarget._id === loggedInId;
+
+  setDeleting(true);
+  try {
+    await deleteStudentApi(deleteTarget._id);
+    setDeleteTarget(null);
+
+    if (isSelfDelete) {
+      // ✅ Fix: Terminate access immediately after self-deletion
+      onLogout();
+    } else {
       fetchStudents();
-    } catch {
-      setError('Failed to delete student. Please try again.');
-    } finally {
-      setDeleting(false);
     }
-  };
+  } catch {
+    setError('Failed to delete student. Please try again.');
+  } finally {
+    setDeleting(false);
+  }
+};
 
   const filteredStudents = students.filter((s) => {
     const q = search.toLowerCase();
@@ -330,10 +343,15 @@ export default function StudentList() {
             <div className="modal-body">
               <div className="confirm-icon">🗑️</div>
               <p className="confirm-title">Delete Student?</p>
-              <p className="confirm-message">
-                Are you sure you want to delete <strong>{deleteTarget.fullName}</strong>?
-                This action cannot be undone and all encrypted data will be permanently removed.
-              </p>
+             <p className="confirm-message">
+  Are you sure you want to delete <strong>{deleteTarget.fullName}</strong>?
+  {deleteTarget._id === loggedInId && (
+    <span style={{ color: '#ef4444', display: 'block', marginTop: '8px', fontWeight: 600 }}>
+      ⚠️ This is your own account. You will be logged out immediately.
+    </span>
+  )}
+  This action cannot be undone and all encrypted data will be permanently removed.
+</p>
             </div>
             <div className="modal-footer">
               <button

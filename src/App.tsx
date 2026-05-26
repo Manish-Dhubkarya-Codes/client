@@ -167,18 +167,20 @@ export default function App() {
           </button>
         </div>
 
-        {/* Tab Panels */}
-        {dashTab === 'students' && (
-          <div className="card" key={`list-${refreshKey}`}>
-            <div className="card-header">
-              <span className="card-title">🎓 All Students</span>
-              <span className="enc-indicator" title="Decrypted in-browser via AES Level-1">
-                🔓 Level-1 Decrypted
-              </span>
-            </div>
-            <StudentList />
-          </div>
-        )}
+       { dashTab === 'students' && (
+  <div className="card" key={`list-${refreshKey}`}>
+    <div className="card-header">
+      <span className="card-title">🎓 All Students</span>
+      <span className="enc-indicator" title="Decrypted in-browser via AES Level-1">
+        🔓 Level-1 Decrypted
+      </span>
+    </div>
+    <StudentList 
+      loggedInId={loggedInId} 
+      onLogout={handleLogout} 
+    />
+  </div>
+)}
 
         {dashTab === 'register' && (
           <div className="card">
